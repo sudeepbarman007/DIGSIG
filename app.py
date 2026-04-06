@@ -173,6 +173,6 @@ if __name__ == "__main__":
     app.run(debug=True)
 
 
-# ✅ REQUIRED FOR VERCEL
-def handler(request):
-    return app(request.environ, lambda *args: None)
+# ✅ REQUIRED FOR RENDER
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=10000)
