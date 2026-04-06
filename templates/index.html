@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <title>SignSafe Forge Suite</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+</head>
+
+
+<body class="bg-light">
+
+    <!-- HEADER -->
+
+    <div class="bg-primary text-white text-center py-5 shadow">
+        <h1 class="fw-bold">SignSafe Forge Suite</h1>
+        <p class="lead">Secure Digital Signature & Encryption System</p>
+    </div>
+
+
+
+    <div class="container mt-5">
+
+        <!-- KEY GENERATION -->
+
+        <div class="card shadow-lg border-0 p-4 mb-5">
+
+            <h3 class="text-center">Key Generation</h3>
+            <p class="text-center text-muted">Generate RSA key pairs</p>
+
+            <div class="text-center mb-4">
+                <form action="/generate_keys" method="post">
+                    <button class="btn btn-dark w-50">Generate New Key Pair</button>
+                </form>
+            </div>
+
+            {% if public_key %}
+
+            <label>Public Key</label>
+
+            <textarea id="publicKey" class="form-control mb-2" rows="4">{{public_key}}</textarea>
+
+            <button class="btn btn-success me-2" onclick="downloadText('publicKey','public_key.pem')">
+                Download
+            </button>
+
+            <button class="btn btn-secondary" onclick="copyText('publicKey')">
+                Copy
+            </button>
+
+            <hr>
+
+            <label>
+                Private Key
+                <button type="button" class="btn btn-sm btn-outline-dark ms-2" onclick="togglePrivateKey(this)">
+                    Show
+                </button>
+            </label>
+
+            <textarea id="privateKey" class="form-control mb-2" rows="4" style="-webkit-text-security: disc;">{{private_key}}</textarea>
+
+            <button class="btn btn-danger me-2" onclick="downloadText('privateKey','private_key.pem')">
+                Download
+            </button>
+
+            <button class="btn btn-secondary" onclick="copyText('privateKey')">
+                Copy
+            </button>
+
+            <div class="alert alert-warning mt-3">
+                Keep your private key secure and never share it with anyone!
+            </div>
+
+            {% endif %}
+
+        </div>
+
+
+
+        <!-- SIGN DATA -->
+
+        <h2 class="text-center">Sign Data</h2>
+        <p class="text-center text-muted">Sign text or files with your private key</p>
+
+        <div class="card p-4">
+
+            <h4 class="text-center mb-3">Sign Data</h4>
+
+            <ul class="nav nav-tabs mb-3">
+
+                <li class="nav-item">
+                    <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#text">
+                        Text Input
+                    </button>
+                </li>
+
+                <li class="nav-item">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#file">
+                        File Upload
+                    </button>
+                </li>
+
+            </ul>
+
+            <div class="tab-content">
+
+                <!-- TEXT SIGN -->
+                <div class="tab-pane fade show active" id="text">
+
+                    <label>Text to Sign</label>
+
+                    <textarea id="message" class="form-control" rows="5" placeholder="Enter the text you want to sign..."></textarea>
+
+                    <br>
+
+                    <label>Private Key File</label>
+                    <input type="file" id="private_key" class="form-control">
+
+                    <br>
+
+                    <button class="btn btn-primary w-100" onclick="generateSignature()">
+                        Generate Signature
+                    </button>
+
+                    <!-- RESULT BOX -->
+
+                    <div id="signatureBox" class="mt-3 d-none">
+
+                        <label>Generated Signature</label>
+
+                        <textarea id="signatureText" class="form-control"></textarea>
+
+                        <button class="btn btn-success mt-2" onclick="copySignature()">Copy</button>
+
+                        <button class="btn btn-secondary mt-2" onclick="downloadSignature()">Download</button>
+
+                    </div>
+
+                </div>
+
+
+                <!-- FILE SIGN -->
+                <div class="tab-pane fade" id="file">
+
+                    <form action="/sign-file" method="POST" enctype="multipart/form-data">
+
+                        <label>Upload File</label>
+                        <input type="file" class="form-control" name="data_file" required>
+
+                        <br>
+
+                        <label>Private Key File</label>
+                        <input type="file" class="form-control" name="private_key" required>
+
+                        <br>
+
+                        <button type="button" class="btn btn-primary w-100" onclick="signFile()">
+                            Generate Signature
+                        </button>
+
+                    <div id="signSuccess" class="alert alert-success mt-3 d-none">Signature generated successfully</div>
+
+                    </form>
+
+                    <!-- File signature result -->
+                    <div id="fileSignatureBox" class="mt-3 d-none">
+
+                        <label>Generated File Signature</label>
+
+                        <textarea id="fileSignatureText" class="form-control"></textarea>
+
+                        <button class="btn btn-success mt-2" onclick="copyFileSignature()">Copy</button>
+
+                        <button class="btn btn-secondary mt-2" onclick="downloadFileSignature()">Download</button>
+
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+
+
+
+        <!-- VERIFY SIGNATURE -->
+
+        <div class="card shadow-lg border-0 p-4 mb-5">
+
+            <h3 class="text-center">Verify Signature</h3>
+            <p class="text-center text-muted">Verify signatures with public keys</p>
+
+            <!-- Tabs -->
+            <ul class="nav nav-tabs mb-3">
+
+                <li class="nav-item">
+                    <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#verifyText">Text Verify</button>
+                </li>
+
+                <li class="nav-item">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#verifyFile">File Verify</button>
+                </li>
+
+            </ul>
+
+            <div class="tab-content">
+
+                <!-- TEXT VERIFY -->
+                <div class="tab-pane fade show active" id="verifyText">
+
+                    <label>Original Text</label>
+                    <textarea id="verify_message" class="form-control mb-3"></textarea>
+
+                    <label>Public Key File</label>
+                    <input type="file" id="verify_public_key" class="form-control mb-3">
+
+                   <label>Signature</label>
+<textarea id="verify_signature" class="form-control mb-2"></textarea>
+
+<input type="file" id="verify_signature_file" class="form-control mb-3" onchange="loadSignatureFile()">
+
+                    <button class="btn btn-success w-100" onclick="verifySignature()">Verify Signature</button>
+
+                </div>
+
+
+                <!-- FILE VERIFY -->
+                <div class="tab-pane fade" id="verifyFile">
+
+                    <label>Upload File</label>
+                    <input type="file" id="verify_file" class="form-control mb-3">
+
+                    <label>Public Key File</label>
+                    <input type="file" id="verify_public_key_file" class="form-control mb-3">
+<label>Signature</label>
+<textarea id="verify_file_signature" class="form-control mb-2"></textarea>
+
+<input type="file" id="verify_file_signature_file" class="form-control mb-3" onchange="loadFileSignature()">
+
+                    <button class="btn btn-success w-100" onclick="verifyFileSignature()">Verify File Signature</button>
+
+                </div>
+
+            </div>
+
+            <div id="verifyResult" class="alert mt-4 d-none"></div>
+
+        </div>
+
+    </div>
+
+
+
+  <script>
+
+async function generateSignature() {
+    let message = document.getElementById("message").value;
+    let file = document.getElementById("private_key").files[0];
+
+    let formData = new FormData();
+    formData.append("message", message);
+    formData.append("private_key", file);
+
+    let response = await fetch("/sign", { method: "POST", body: formData });
+
+    let data = await response.json();
+
+    document.getElementById("signatureText").value = data.signature;
+    document.getElementById("signatureBox").classList.remove("d-none");
+}
+
+
+async function signFile() {
+    let file = document.querySelector('input[name="data_file"]').files[0];
+    let key = document.querySelector('input[name="private_key"]').files[0];
+
+    let formData = new FormData();
+    formData.append("data_file", file);
+    formData.append("private_key", key);
+
+    let response = await fetch("/sign-file", { method: "POST", body: formData });
+
+    let data = await response.json();
+
+    document.getElementById("fileSignatureText").value = data.signature;
+    document.getElementById("fileSignatureBox").classList.remove("d-none");
+}
+
+
+function copyFileSignature() {
+    let text = document.getElementById("fileSignatureText").value;
+    navigator.clipboard.writeText(text);
+    alert("Signature copied");
+}
+
+function downloadFileSignature() {
+    let text = document.getElementById("fileSignatureText").value;
+    let blob = new Blob([text], { type: "text/plain" });
+    let a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "file_signature.txt";
+    a.click();
+}
+
+
+function copySignature() {
+    let text = document.getElementById("signatureText").value;
+    navigator.clipboard.writeText(text);
+    alert("Signature copied");
+}
+
+function downloadSignature() {
+    let text = document.getElementById("signatureText").value;
+    let blob = new Blob([text], { type: "text/plain" });
+    let a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "signature.txt";
+    a.click();
+}
+
+
+async function verifySignature() {
+    let message = document.getElementById("verify_message").value;
+    let signature = document.getElementById("verify_signature").value;
+    let file = document.getElementById("verify_public_key").files[0];
+
+    let formData = new FormData();
+    formData.append("message", message);
+    formData.append("signature", signature);
+    formData.append("public_key", file);
+
+    let response = await fetch("/verify", { method: "POST", body: formData });
+
+    let data = await response.json();
+
+    let resultBox = document.getElementById("verifyResult");
+    resultBox.classList.remove("d-none");
+
+    if (data.valid) {
+        resultBox.className = "alert alert-success mt-4";
+        resultBox.innerText = "Signature VALID";
+    } else {
+        resultBox.className = "alert alert-danger mt-4";
+        resultBox.innerText = "Signature INVALID";
+    }
+}
+
+
+// ✅ NOW CORRECTLY OUTSIDE
+async function verifyFileSignature() {
+
+    let file = document.getElementById("verify_file").files[0];
+    let signature = document.getElementById("verify_file_signature").value;
+    let key = document.getElementById("verify_public_key_file").files[0];
+
+    let formData = new FormData();
+    formData.append("file", file);
+    formData.append("signature", signature);
+    formData.append("public_key", key);
+
+    let response = await fetch("/verify-file", { method: "POST", body: formData });
+
+    let data = await response.json();
+
+    let resultBox = document.getElementById("verifyResult");
+    resultBox.classList.remove("d-none");
+
+    if (data.valid) {
+        resultBox.className = "alert alert-success mt-4";
+        resultBox.innerText = "File Signature VALID";
+    } else {
+        resultBox.className = "alert alert-danger mt-4";
+        resultBox.innerText = "File Signature INVALID";
+    }
+}
+
+function togglePrivateKey(btn) {
+    let keyField = document.getElementById("privateKey");
+
+    if (keyField.style.webkitTextSecurity === "disc") {
+        keyField.style.webkitTextSecurity = "none";
+        btn.innerText = "Hide";
+    } else {
+        keyField.style.webkitTextSecurity = "disc";
+        btn.innerText = "Show";
+    }
+}
+
+function downloadText(id, filename) {
+    var text = document.getElementById(id).value;
+    var blob = new Blob([text], { type: "text/plain" });
+    var link = document.createElement("a");
+    link.download = filename;
+    link.href = window.URL.createObjectURL(blob);
+    link.click();
+}
+
+function copyText(id) {
+    var copyText = document.getElementById(id);
+    navigator.clipboard.writeText(copyText.value);
+    alert("Copied to clipboard");
+}
+
+function loadSignatureFile() {
+    let file = document.getElementById("verify_signature_file").files[0];
+    if (!file) return;
+
+    let reader = new FileReader();
+
+    reader.onload = function(e) {
+        document.getElementById("verify_signature").value = e.target.result;
+    };
+
+    reader.readAsText(file);
+}
+
+function loadFileSignature() {
+    let file = document.getElementById("verify_file_signature_file").files[0];
+    if (!file) return;
+
+    let reader = new FileReader();
+
+    reader.onload = function(e) {
+        document.getElementById("verify_file_signature").value = e.target.result;
+    };
+
+    reader.readAsText(file);
+}
+
+</script>
+
+</body>
+
+</html>
